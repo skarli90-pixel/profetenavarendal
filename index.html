@@ -69,7 +69,11 @@
 <header>
   <h1>⚽ PL-PROFETEN 2026/27</h1>
   <p>5p for eksakt • 2p for utfall • 🔥 Storkamp gir 2x poeng • 🔒 Låses automatisk ved avspark</p>
-  <div id="sync-status" class="sync-status">⏳ Kobler til sky-database...</div>
+    <div style="margin-top:0.5rem; display:flex; justify-content:center; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+    <span id="sync-status" class="sync-status" style="margin-top:0;">⏳ Kobler til sky-database...</span>
+    <button type="button" onclick="loadFromFirebase()" style="background:rgba(255,255,255,0.18); color:white; border:1px solid rgba(255,255,255,0.3); border-radius:99px; padding:3px 10px; font-size:0.75rem; cursor:pointer;">🔄 Oppdater</button>
+  </div>
+
 </header>
 <nav>
   <button id="tab-leaderboard" class="active" type="button">🏆 Totaltabell</button>
@@ -921,6 +925,11 @@
       }
     } catch (e) {
       alert("Ugyldig JSON-kode.");
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      loadFromFirebase();
     }
   });
 
