@@ -71,13 +71,6 @@
   <button id="tab-admin" type="button">⚙️ Fasit & Kamper</button>
   <button id="tab-players" type="button">👥 Deltakere & Startpoeng</button>
 </nav>
-
-  <button id="tab-leaderboard" class="active" type="button">🏆 Totaltabell</button>
-  <button id="tab-monthly" type="button">📅 Månedstabell</button>
-  <button id="tab-tips" type="button">✍️ Legg inn tips</button>
-  <button id="tab-admin" type="button">⚙️ Fasit & Kamper</button>
-  <button id="tab-players" type="button">👥 Deltakere & Startpoeng</button>
-</nav>
 <main>
   <section id="view-leaderboard" class="card">
     <h2>Sammenlagttabell (Hele sesongen)</h2>
@@ -85,15 +78,7 @@
       <thead><tr><th>#</th><th>Deltaker</th><th class="center">Startpoeng</th><th class="center">Fulltreff</th><th class="center">Utfall</th><th class="right">Totalt</th></tr></thead>
       <tbody id="leaderboard-body"></tbody>
     </table>
-    <section id="view-overview" class="card hidden">
-    <h2>👀 Alles tips (Viser kun kamper som har startet)</h2>
-    <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">Tips skjules automatisk frem til avspark, og åpnes for alle i det kampen blåses i gang.</p>
-    <div class="controls">
-      <label><strong>Velg runde:</strong> <select id="select-round-overview"></select></label>
-    </div>
-    <div id="overview-list"></div>
   </section>
-
   <section id="view-monthly" class="card hidden">
     <h2>Månedstabell (Månedsvinner)</h2>
     <div class="controls">
@@ -103,6 +88,14 @@
       <thead><tr><th>#</th><th>Deltaker</th><th class="center">Fulltreff (5p/10p)</th><th class="center">Utfall (2p/4p)</th><th class="right">Månedspoeng</th></tr></thead>
       <tbody id="monthly-body"></tbody>
     </table>
+  </section>
+  <section id="view-overview" class="card hidden">
+    <h2>👀 Alles tips (Viser kun kamper som har startet)</h2>
+    <p style="font-size:0.88rem; color:var(--muted); margin-top:0;">Tips skjules automatisk frem til avspark, og åpnes for alle i det kampen blåses i gang.</p>
+    <div class="controls">
+      <label><strong>Velg runde:</strong> <select id="select-round-overview"></select></label>
+    </div>
+    <div id="overview-list"></div>
   </section>
   <section id="view-tips" class="card hidden">
     <h2>Registrer tips</h2>
@@ -204,11 +197,9 @@
     </div>
   </section>
 </main>
-
 <script>
-const FIREBASE_DB_URL = "https://" + "pl-profeten-fantasy-default-rtdb" + ".firebaseio.com";
-
-  const FOOTBALL_API_TOKEN = "05ec412043c44ecd82a06c1886ac1ec8";
+  const FIREBASE_DB_URL = "https://" + "pl-profeten-fantasy-default-rtdb" + ".firebaseio.com";
+  const WORKER_PROXY_URL = "https://" + "pl-proxy.skarli90.workers.dev";
   const START_FROM_MATCHDAY = 13;
   const DEFAULT_ADMIN_PIN = "1234";
 
@@ -234,7 +225,6 @@ const FIREBASE_DB_URL = "https://" + "pl-profeten-fantasy-default-rtdb" + ".fire
 
   let unlockedPlayers = {};
   let isAdminUnlocked = false;
-
   function isEmptyScore(v) {
     return v === null || v === undefined || v === "" || Number.isNaN(Number(v));
   }
@@ -287,15 +277,8 @@ const FIREBASE_DB_URL = "https://" + "pl-profeten-fantasy-default-rtdb" + ".fire
     }
     if (msgEl) msgEl.textContent = "⏳ Henter alle PL-kamper og resultater...";
 
-const apiUrl = "https://" + "api.football-data.org/v4/competitions/PL/matches";
-const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
-
-
-
     try {
-      const res = await fetch(proxyUrl, {
-        headers: { "X-Auth-Token": FOOTBALL_API_TOKEN }
-      });
+      const res = await fetch(WORKER_PROXY_URL);
       if (!res.ok) throw new Error("API svarte med status " + res.status);
       const data = await res.json();
       if (!data.matches || !Array.isArray(data.matches)) throw new Error("Ugyldig dataformat");
@@ -498,6 +481,60 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
       </tr>
     `).join("");
   }
+  function renderOverview() {
+    const rSel = document.getElementById("select-round-overview");
+    if (!rSel) return;
+    const curR = rSel.value;
+    const rounds = [...new Set(state.matches.map(m => m.round))];
+    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r}</option>`).join("");
+    if (rounds.includes(curR)) {
+      rSel.value = curR;
+    } else {
+      const activeOrLast = state.matches.find(m => !hasResult(m)) || state.matches[state.matches.length - 1];
+      if (activeOrLast) rSel.value = activeOrLast.round;
+    }
+
+    const roundMatches = state.matches.filter(m => m.round === rSel.value);
+    document.getElementById("overview-list").innerHTML = roundMatches.map(m => {
+      const locked = isMatchLocked(m);
+      const hasFasit = hasResult(m);
+      const timeStr = formatKickoffNO(m.kickoff);
+
+      if (!locked) {
+        return `
+          <div class="pin-box" style="margin-bottom:0.8rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
+              <strong>${m.home} – ${m.away} ${m.dbl ? '<span class="badge-2x">🔥 2x</span>' : ''}</strong>
+              <span style="font-size:0.82rem; color:var(--muted);">⏳ Skjult frem til avspark (${timeStr})</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const playerBadges = state.players.map(p => {
+        const tip = state.tips[`${p.id}_${m.id}`];
+        const hasTip = tip && !isEmptyScore(tip.h) && !isEmptyScore(tip.a);
+        const pts = calcPoints(m, tip);
+        const ptsTag = pts !== null ? ` <span class="badge-${pts}">${pts}p</span>` : "";
+        return `
+          <div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid var(--border); font-size:0.92rem;">
+            <span>${p.name}</span>
+            <span><strong>${hasTip ? `${tip.h} - ${tip.a}` : "Ikke tippet"}</strong>${ptsTag}</span>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="pin-box" style="margin-bottom:0.8rem; background:#fff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.5rem; padding-bottom:0.4rem; border-bottom:2px solid var(--border);">
+            <strong>${m.home} – ${m.away} ${m.dbl ? '<span class="badge-2x">🔥 2x</span>' : ''}</strong>
+            <span style="font-size:0.85rem; font-weight:700; color:var(--primary);">${hasFasit ? `Fasit: ${m.hScore} - ${m.aScore}` : "🔴 Pågår / Låst"}</span>
+          </div>
+          ${playerBadges}
+        </div>
+      `;
+    }).join("");
+  }
 
   function renderTipsView() {
     const pSel = document.getElementById("select-player");
@@ -594,7 +631,6 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
       `;
     }).join("");
   }
-
   window.setPlayerPin = async function(pid) {
     const val = document.getElementById("create-player-pin").value.trim();
     if (!/^\d{4}$/.test(val)) {
@@ -651,6 +687,7 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
       document.getElementById("player-pin-err").textContent = "❌ Feil PIN-kode. Prøv igjen.";
     }
   };
+
   function renderAdminView() {
     document.getElementById("admin-pin-gate").classList.toggle("hidden", isAdminUnlocked);
     document.getElementById("admin-content").classList.toggle("hidden", !isAdminUnlocked);
@@ -726,69 +763,7 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
     await saveToFirebase();
     renderAll();
   };
-
-    function renderOverview() {
-    const rSel = document.getElementById("select-round-overview");
-    if (!rSel) return;
-    const curR = rSel.value;
-    const rounds = [...new Set(state.matches.map(m => m.round))];
-    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r}</option>`).join("");
-    if (rounds.includes(curR)) {
-      rSel.value = curR;
-    } else {
-      const activeOrLast = state.matches.find(m => !hasResult(m)) || state.matches[state.matches.length - 1];
-      if (activeOrLast) rSel.value = activeOrLast.round;
-    }
-
-    const roundMatches = state.matches.filter(m => m.round === rSel.value);
-    document.getElementById("overview-list").innerHTML = roundMatches.map(m => {
-      const locked = isMatchLocked(m);
-      const hasFasit = hasResult(m);
-      const timeStr = formatKickoffNO(m.kickoff);
-
-      if (!locked) {
-        return `
-          <div class="pin-box" style="margin-bottom:0.8rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem;">
-              <strong>${m.home} – ${m.away} ${m.dbl ? '<span class="badge-2x">🔥 2x</span>' : ''}</strong>
-              <span style="font-size:0.82rem; color:var(--muted);">⏳ Skjult frem til avspark (${timeStr})</span>
-            </div>
-          </div>
-        `;
-      }
-
-      const playerBadges = state.players.map(p => {
-        const tip = state.tips[`${p.id}_${m.id}`];
-        const hasTip = tip && !isEmptyScore(tip.h) && !isEmptyScore(tip.a);
-        const pts = calcPoints(m, tip);
-        const ptsTag = pts !== null ? ` <span class="badge-${pts}">${pts}p</span>` : "";
-        return `
-          <div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid var(--border); font-size:0.92rem;">
-            <span>${p.name}</span>
-            <span><strong>${hasTip ? `${tip.h} - ${tip.a}` : "Ikke tippet"}</strong>${ptsTag}</span>
-          </div>
-        `;
-      }).join("");
-
-      return `
-        <div class="pin-box" style="margin-bottom:0.8rem; background:#fff;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.5rem; padding-bottom:0.4rem; border-bottom:2px solid var(--border);">
-            <strong>${m.home} – ${m.away} ${m.dbl ? '<span class="badge-2x">🔥 2x</span>' : ''}</strong>
-            <span style="font-size:0.85rem; font-weight:700; color:var(--primary);">${hasFasit ? `Fasit: ${m.hScore} - ${m.aScore}` : "🔴 Pågår / Låst"}</span>
-          </div>
-          ${playerBadges}
-        </div>
-      `;
-    }).join("");
-  }
-
   function renderAll() {
-    renderLeaderboard();
-    renderMonthly();
-    renderOverview();
-
-
-    function renderAll() {
     renderLeaderboard();
     renderMonthly();
     renderOverview();
@@ -796,9 +771,6 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
     renderAdminView();
     renderPlayersView();
   }
-
-
-
 
   const tabs = ["leaderboard", "monthly", "overview", "tips", "admin", "players"];
   tabs.forEach(t => {
@@ -811,8 +783,8 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
     });
   });
 
-    document.getElementById("select-round-overview").addEventListener("change", renderOverview);
-
+  document.getElementById("select-month").addEventListener("change", renderMonthly);
+  document.getElementById("select-round-overview").addEventListener("change", renderOverview);
   document.getElementById("select-player").addEventListener("change", renderTipsView);
   document.getElementById("select-round-tips").addEventListener("change", renderTipsView);
   document.getElementById("select-round-admin").addEventListener("change", renderAdminView);
