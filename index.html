@@ -138,6 +138,23 @@
         <div class="controls"><label><strong>Velg runde:</strong> <select id="select-round-admin"></select></label></div>
         <div id="admin-list"></div>
         <div style="margin-top:1rem; text-align:right;">
+          <button id="btn-save-admin" class="btn btn-accent" type="button">💾 Lagre fasit & oppdater tabell</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Legg til ny kamp / runde manuelt</h2>
+        <div class="controls">
+          <input type="text" id="new-month" placeholder="Måned (f.eks. Januar 2027)" />
+          <input type="text" id="new-round" placeholder="Runde (f.eks. Runde 19)" />
+          <input type="text" id="new-home" placeholder="Hjemmelag" />
+          <input type="text" id="new-away" placeholder="Bortelag" />
+          <input type="datetime-local" id="new-kickoff" title="Avsparkstidspunkt" />
+          <label style="font-size:0.9rem;"><input type="checkbox" id="new-double" /> 🔥 Storkamp (2x)</label>
+          <button id="btn-add-match" class="btn btn-accent" type="button">+ Legg til kamp</button>
+        </div>
+      </div>
+    </div>
+  </section>
   <section id="view-players" class="hidden">
     <div id="players-pin-gate" class="card">
       <h2>🔒 Admin-tilgang kreves</h2>
@@ -171,10 +188,11 @@
     </div>
   </section>
 </main>
+
 <script>
   const FIREBASE_DB_URL = "https://firebaseio.com";
   const FOOTBALL_API_TOKEN = "05ec412043c44ecd82a06c1886ac1ec8";
-  const START_FROM_MATCHDAY = 13; // Henter automatisk Runde 13–38 (siden Runde 1–12 er i startpoeng)
+  const START_FROM_MATCHDAY = 13;
   const DEFAULT_ADMIN_PIN = "1234";
 
   const NORWEGIAN_MONTHS = [
@@ -244,9 +262,7 @@
     if (mh === th && ma === ta) return 5 * mult;
     return Math.sign(mh - ma) === Math.sign(th - ta) ? 2 * mult : 0;
   }
-  // =========================================================================
-  // FOOTBALL-DATA.ORG API-SYNKRONISERING (HELE SESONGEN + LIVE RESULTATER)
-  // =========================================================================
+
   async function syncPremierLeagueAPI(manual = false) {
     const msgEl = document.getElementById("api-sync-msg");
     if (!manual && state.lastApiSync && (Date.now() - state.lastApiSync < 5 * 60 * 1000)) {
@@ -255,7 +271,7 @@
     if (msgEl) msgEl.textContent = "⏳ Henter alle PL-kamper og resultater...";
 
     const apiUrl = "https://football-data.org";
-    const proxyUrl = `https://corsproxy.io{encodeURIComponent(apiUrl)}`;
+    const proxyUrl = "https://corsproxy.io?" + encodeURIComponent(apiUrl);
 
     try {
       const res = await fetch(proxyUrl, {
@@ -268,7 +284,6 @@
       const existingMap = new Map(state.matches.map(m => [String(m.id), m]));
       const updatedMatches = [];
 
-      // Behold manuelt opprettede kamper
       state.matches.forEach(m => {
         if (!String(m.id).startsWith("api_")) {
           updatedMatches.push(m);
@@ -318,10 +333,6 @@
       }
     }
   }
-
-  // =========================================================================
-  // FIREBASE SYNC (INKL. TRYGG PATCH-LAGRING FOR TIPS OG PIN)
-  // =========================================================================
   function setStatus(text, ok = true) {
     const el = document.getElementById("sync-status");
     el.textContent = text;
@@ -406,9 +417,7 @@
       return false;
     }
   }
-  // =========================================================================
-  // RENDERING AV TABELLER & VISNINGER
-  // =========================================================================
+
   function renderLeaderboard() {
     const rows = state.players.map(p => {
       let exact = 0, outcome = 0, matchPts = 0;
@@ -623,21 +632,6 @@
       document.getElementById("player-pin-err").textContent = "❌ Feil PIN-kode. Prøv igjen.";
     }
   };
-
-  function renderAdminView() {
-    document.getElementById("admin-pin-gate").classList.toggle("hidden", isAdminUnlocked);
-    document.getElementById("admin-content").classList.toggle("hidden", !isAdminUnlocked);
-    if (!isAdminUnlocked) return;
-
-    const rSel = document.getElementById("select-round-admin");
-    const curR = rSel.value;
-    const rounds = [...new Set(state.matches.map(m => m.round))];
-    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r}</option>`).join("");
-    if (rounds.includes(curR)) rSel.value = curR;
-
-    const roundMatches = state.matches.filter(m => m.round === rSel.value);
-    document.getElementById("admin-list").innerHTML = roundMatches.map(m => `
-      <div class="match-row ${m.dbl ? "double-pts" : ""}">
   function renderAdminView() {
     document.getElementById("admin-pin-gate").classList.toggle("hidden", isAdminUnlocked);
     document.getElementById("admin-content").classList.toggle("hidden", !isAdminUnlocked);
