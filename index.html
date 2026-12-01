@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PL-Profeten 2026/27</title>
+  <style>
+    :root { --primary: #37003c; --accent: #00ff87; --bg: #f3f4f6; --card: #ffffff; --text: #111827; --muted: #6b7280; --border: #e5e7eb; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: white; padding: 1.2rem 1rem; text-align: center; border-bottom: 4px solid var(--accent); }
+    header h1 { margin: 0; font-size: 1.6rem; }
+    header p { margin: 0.3rem 0 0; font-size: 0.85rem; color: #d1d5db; }
+    .sync-status { display: inline-block; margin-top: 0.5rem; font-size: 0.75rem; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,0.12); color: #00ff87; }
+    .sync-status.offline { color: #fca5a5; }
+    nav { display: flex; justify-content: center; background: #240028; gap: 0.4rem; padding: 0.5rem; flex-wrap: wrap; }
+    nav button { background: transparent; border: none; color: #d1d5db; padding: 0.6rem 0.9rem; font-weight: 600; cursor: pointer; border-radius: 6px; font-size: 0.88rem; }
+    nav button.active { background: var(--accent); color: var(--primary); }
+    main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem 3rem; }
+    .card { background: var(--card); border-radius: 10px; padding: 1.2rem; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 1.2rem; }
+    h2 { margin-top: 0; font-size: 1.2rem; color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.7rem 0.5rem; text-align: left; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); }
+    .center { text-align: center; }
+    .right { text-align: right; }
+    .badge-10, .badge-5 { background: #dcfce7; color: #166534; font-weight: 700; padding: 2px 7px; border-radius: 99px; font-size: 0.8rem; }
+    .badge-4, .badge-2 { background: #fef9c3; color: #854d0e; font-weight: 700; padding: 2px 7px; border-radius: 99px; font-size: 0.8rem; }
+    .badge-0 { background: #f3f4f6; color: #6b7280; padding: 2px 7px; border-radius: 99px; font-size: 0.8rem; }
+    .badge-2x { background: #fce7f3; color: #9d174d; font-weight: 700; padding: 2px 6px; border-radius: 6px; font-size: 0.72rem; margin-left: 4px; vertical-align: middle; }
+    .controls { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: center; }
+    select, input[type="text"], input[type="number"], input[type="password"] { padding: 0.5rem 0.7rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.95rem; }
+    input[type="number"] { width: 52px; text-align: center; font-weight: 600; }
+    input[type="password"].pin-input { width: 95px; text-align: center; letter-spacing: 3px; font-weight: 700; }
+    button.btn { background: var(--primary); color: white; border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button.btn-accent { background: var(--accent); color: var(--primary); }
+    button.btn-danger { background: #dc2626; color: white; padding: 0.3rem 0.6rem; font-size: 0.8rem; border: none; border-radius: 6px; cursor: pointer; }
+    .match-row { display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+    .match-row.double-pts { background: #fdf2f8; border-radius: 6px; padding-left: 0.5rem; padding-right: 0.5rem; }
+    .team-home { text-align: right; font-weight: 600; }
+    .team-away { text-align: left; font-weight: 600; }
+    .score-inputs { display: flex; align-items: center; gap: 0.3rem; }
+    .fasit-tag { font-size: 0.78rem; color: var(--muted); display: block; margin-top: 2px; }
+    .hidden { display: none !important; }
+    .pin-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+    .alert-err { background: #fee2e2; color: #991b1b; padding: 0.6rem 0.9rem; border-radius: 6px; font-size: 0.9rem; margin-top: 0.6rem; }
+    textarea { width: 100%; height: 90px; font-family: monospace; font-size: 0.8rem; padding: 0.5rem; border-radius: 6px; border: 1px solid #d1d5db; }
+    @media (max-width: 600px) {
+      .match-row { grid-template-columns: 1fr; text-align: center; gap: 0.4rem; }
+      .team-home, .team-away { text-align: center; }
+      .score-inputs { justify-content: center; }
+      select, input[type="text"], input[type="number"], input[type="password"] { font-size: 16px; }
+      input[type="number"] { width: 60px; padding: 0.6rem 0.4rem; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>⚽ PL-PROFETEN 2026/27</h1>
+  <p>5p for eksakt • 2p for utfall • 🔥 Storkamp gir 2x poeng (10p / 4p)</p>
+  <div id="sync-status" class="sync-status">⏳ Kobler til sky-database...</div>
+</header>
+<nav>
+  <button id="tab-leaderboard" class="active" type="button">🏆 Totaltabell</button>
+  <button id="tab-monthly" type="button">📅 Månedstabell</button>
+  <button id="tab-tips" type="button">✍️ Legg inn tips</button>
+  <button id="tab-admin" type="button">⚙️ Fasit & Kamper</button>
+  <button id="tab-players" type="button">👥 Deltakere & Startpoeng</button>
+</nav>
+<main>
+  <section id="view-leaderboard" class="card">
+    <h2>Sammenlagttabell (Hele sesongen)</h2>
+    <table>
+      <thead><tr><th>#</th><th>Deltaker</th><th class="center">Startpoeng</th><th class="center">Fulltreff</th><th class="center">Utfall</th><th class="right">Totalt</th></tr></thead>
+      <tbody id="leaderboard-body"></tbody>
+    </table>
+  </section>
+  <section id="view-monthly" class="card hidden">
+    <h2>Månedstabell (Månedsvinner)</h2>
+    <div class="controls">
+      <label><strong>Velg måned:</strong> <select id="select-month"></select></label>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th>Deltaker</th><th class="center">Fulltreff (5p/10p)</th><th class="center">Utfall (2p/4p)</th><th class="right">Månedspoeng</th></tr></thead>
+      <tbody id="monthly-body"></tbody>
+    </table>
+  </section>
+  <section id="view-tips" class="card hidden">
+    <h2>Registrer tips</h2>
+    <div class="controls">
+      <label><strong>Spiller:</strong> <select id="select-player"></select></label>
+      <label><strong>Runde:</strong> <select id="select-round-tips"></select></label>
+    </div>
+    <div id="player-pin-gate" class="pin-box"></div>
+    <div id="tips-container" class="hidden">
+      <div id="tips-list"></div>
+      <div style="margin-top:1rem; text-align:right;">
+        <button id="btn-save-tips" class="btn btn-accent" type="button">💾 Lagre mine tips</button>
+      </div>
+      <details id="change-pin-box" class="pin-box" style="margin-top:1.2rem; margin-bottom:0;">
+        <summary style="cursor:pointer; font-weight:600;">🔑 Bytt PIN-kode</summary>
+        <p style="font-size:0.9rem; color:var(--muted);">Skriv inn nåværende PIN og velg en ny 4-sifret PIN-kode.</p>
+        <div class="controls" style="margin-bottom:0;">
+          <input type="password" id="change-pin-current" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="Nåværende" />
+          <input type="password" id="change-pin-new" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="Ny PIN" />
+          <input type="password" id="change-pin-confirm" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="Gjenta ny" />
+          <button id="btn-change-player-pin" class="btn" type="button">Lagre ny PIN</button>
+        </div>
+        <div id="change-pin-msg" style="font-size:0.85rem; margin-top:0.5rem;"></div>
+      </details>
+    </div>
+  </section>
+  <section id="view-admin" class="hidden">
+    <div id="admin-pin-gate" class="card">
+      <h2>🔒 Admin-tilgang (Tips-sjef)</h2>
+      <p style="font-size:0.9rem; color:var(--muted);">Skriv inn Admin-PIN for å legge inn fasit, merke storkamper eller opprette nye runder.</p>
+      <div class="controls">
+        <input type="password" id="admin-pin-input" class="pin-input" maxlength="6" placeholder="PIN" />
+        <button id="btn-admin-unlock" class="btn btn-accent" type="button">Lås opp Admin</button>
+      </div>
+      <div id="admin-pin-msg"></div>
+    </div>
+    <div id="admin-content" class="hidden">
+      <div class="card">
+        <h2>Legg inn faktiske resultater & Storkamper</h2>
+        <div class="controls"><label><strong>Velg runde:</strong> <select id="select-round-admin"></select></label></div>
+        <div id="admin-list"></div>
+        <div style="margin-top:1rem; text-align:right;">
+          <button id="btn-save-admin" class="btn btn-accent" type="button">💾 Lagre fasit & oppdater tabell</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Legg til ny kamp / runde</h2>
+        <div class="controls">
+          <input type="text" id="new-month" placeholder="Måned (f.eks. Januar 2027)" />
+          <input type="text" id="new-round" placeholder="Runde (f.eks. Runde 19)" />
+          <input type="text" id="new-home" placeholder="Hjemmelag" />
+          <input type="text" id="new-away" placeholder="Bortelag" />
+          <label style="font-size:0.9rem;"><input type="checkbox" id="new-double" /> 🔥 Storkamp (2x)</label>
+          <button id="btn-add-match" class="btn btn-accent" type="button">+ Legg til kamp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="view-players" class="hidden">
+    <div id="players-pin-gate" class="card">
+      <h2>🔒 Admin-tilgang kreves</h2>
+      <p style="font-size:0.9rem; color:var(--muted);">Lås opp under «⚙️ Fasit & Kamper» med Admin-PIN for å endre deltakere, PIN-koder og startpoeng.</p>
+    </div>
+    <div id="players-content" class="hidden">
+      <div class="card">
+        <h2>Administrer deltakere, PIN & Startpoeng (Runde 1–12)</h2>
+        <div class="controls">
+          <input type="text" id="new-player-name" placeholder="Navn på deltaker..." />
+          <input type="text" id="new-player-pin" maxlength="4" placeholder="4-sifret PIN (valgfri)" style="width:165px;" />
+          <button id="btn-add-player" class="btn btn-accent" type="button">+ Legg til</button>
+        </div>
+        <div id="players-list"></div>
+      </div>
+      <div class="card">
+        <h2>Endre Admin-PIN</h2>
+        <div class="controls">
+          <input type="text" id="change-admin-pin" maxlength="6" placeholder="Ny Admin-PIN" />
+          <button id="btn-change-admin-pin" class="btn" type="button">Oppdater Admin-PIN</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Del / Ta sikkerhetskopi av data</h2>
+        <div class="controls">
+          <button id="btn-export" class="btn" type="button">Eksporter data til tekstboks</button>
+          <button id="btn-import" class="btn btn-accent" type="button">Importer fra tekstboks</button>
+        </div>
+        <textarea id="sync-box" placeholder="Lim inn eksport-kode her..."></textarea>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  // =========================================================================
+  // KONFIGURASJON: DIN FIREBASE REALTIME DATABASE URL
+  // =========================================================================
+  const FIREBASE_DB_URL = "https://pl-profeten-fantasy-default-rtdb.firebaseio.com";
+
+  const DEFAULT_ADMIN_PIN = "1234"; // Standard Admin-PIN (kan endres inne på nettsiden)
+
+  const DECEMBER_MATCHES = [
+    { id: "m1", month: "Desember 2026", round: "Runde 13", home: "Coventry City", away: "Ipswich Town", hScore: null, aScore: null, dbl: false },
+    { id: "m2", month: "Desember 2026", round: "Runde 13", home: "Manchester City", away: "Leeds United", hScore: null, aScore: null, dbl: false },
+    { id: "m3", month: "Desember 2026", round: "Runde 13", home: "Hull City", away: "Nottingham Forest", hScore: null, aScore: null, dbl: false },
+    { id: "m4", month: "Desember 2026", round: "Runde 13", home: "Liverpool", away: "Sunderland", hScore: null, aScore: null, dbl: false },
+    { id: "m5", month: "Desember 2026", round: "Runde 13", home: "Chelsea", away: "Crystal Palace", hScore: null, aScore: null, dbl: false },
+    { id: "m6", month: "Desember 2026", round: "Runde 13", home: "Newcastle", away: "Manchester United", hScore: null, aScore: null, dbl: true },
+    { id: "m7", month: "Desember 2026", round: "Runde 13", home: "Bournemouth", away: "Brighton", hScore: null, aScore: null, dbl: false },
+    { id: "m8", month: "Desember 2026", round: "Runde 13", home: "Brentford", away: "Arsenal", hScore: null, aScore: null, dbl: false },
+    { id: "m9", month: "Desember 2026", round: "Runde 13", home: "Aston Villa", away: "Everton", hScore: null, aScore: null, dbl: false },
+    { id: "m10", month: "Desember 2026", round: "Runde 13", home: "Tottenham", away: "Fulham", hScore: null, aScore: null, dbl: false },
+
+    { id: "m11", month: "Desember 2026", round: "Runde 14", home: "Chelsea", away: "Liverpool", hScore: null, aScore: null, dbl: true },
+    { id: "m12", month: "Desember 2026", round: "Runde 14", home: "Manchester United", away: "Coventry City", hScore: null, aScore: null, dbl: false },
+    { id: "m13", month: "Desember 2026", round: "Runde 14", home: "Bournemouth", away: "Hull City", hScore: null, aScore: null, dbl: false },
+    { id: "m14", month: "Desember 2026", round: "Runde 14", home: "Aston Villa", away: "Crystal Palace", hScore: null, aScore: null, dbl: false },
+    { id: "m15", month: "Desember 2026", round: "Runde 14", home: "Leeds United", away: "Ipswich Town", hScore: null, aScore: null, dbl: false },
+    { id: "m16", month: "Desember 2026", round: "Runde 14", home: "Nottingham Forest", away: "Brighton", hScore: null, aScore: null, dbl: false },
+    { id: "m17", month: "Desember 2026", round: "Runde 14", home: "Brentford", away: "Manchester City", hScore: null, aScore: null, dbl: false },
+    { id: "m18", month: "Desember 2026", round: "Runde 14", home: "Everton", away: "Fulham", hScore: null, aScore: null, dbl: false },
+    { id: "m19", month: "Desember 2026", round: "Runde 14", home: "Newcastle", away: "Sunderland", hScore: null, aScore: null, dbl: false },
+    { id: "m20", month: "Desember 2026", round: "Runde 14", home: "Tottenham", away: "Arsenal", hScore: null, aScore: null, dbl: true },
+
+    { id: "m21", month: "Desember 2026", round: "Runde 15", home: "Fulham", away: "Brentford", hScore: null, aScore: null, dbl: false },
+    { id: "m22", month: "Desember 2026", round: "Runde 15", home: "Ipswich Town", away: "Newcastle", hScore: null, aScore: null, dbl: false },
+    { id: "m23", month: "Desember 2026", round: "Runde 15", home: "Liverpool", away: "Leeds United", hScore: null, aScore: null, dbl: false },
+    { id: "m24", month: "Desember 2026", round: "Runde 15", home: "Manchester City", away: "Chelsea", hScore: null, aScore: null, dbl: true },
+    { id: "m25", month: "Desember 2026", round: "Runde 15", home: "Brighton", away: "Everton", hScore: null, aScore: null, dbl: false },
+    { id: "m26", month: "Desember 2026", round: "Runde 15", home: "Sunderland", away: "Nottingham Forest", hScore: null, aScore: null, dbl: false },
+    { id: "m27", month: "Desember 2026", round: "Runde 15", home: "Arsenal", away: "Bournemouth", hScore: null, aScore: null, dbl: false },
+    { id: "m28", month: "Desember 2026", round: "Runde 15", home: "Coventry City", away: "Aston Villa", hScore: null, aScore: null, dbl: false },
+    { id: "m29", month: "Desember 2026", round: "Runde 15", home: "Crystal Palace", away: "Manchester United", hScore: null, aScore: null, dbl: false },
+    { id: "m30", month: "Desember 2026", round: "Runde 15", home: "Hull City", away: "Tottenham", hScore: null, aScore: null, dbl: false },
+
+    { id: "m31", month: "Desember 2026", round: "Runde 16", home: "Brentford", away: "Newcastle", hScore: null, aScore: null, dbl: false },
+    { id: "m32", month: "Desember 2026", round: "Runde 16", home: "Bournemouth", away: "Coventry City", hScore: null, aScore: null, dbl: false },
+    { id: "m33", month: "Desember 2026", round: "Runde 16", home: "Leeds United", away: "Fulham", hScore: null, aScore: null, dbl: false },
+    { id: "m34", month: "Desember 2026", round: "Runde 16", home: "Manchester City", away: "Hull City", hScore: null, aScore: null, dbl: false },
+    { id: "m35", month: "Desember 2026", round: "Runde 16", home: "Liverpool", away: "Tottenham", hScore: null, aScore: null, dbl: true },
+    { id: "m36", month: "Desember 2026", round: "Runde 16", home: "Sunderland", away: "Crystal Palace", hScore: null, aScore: null, dbl: false },
+    { id: "m37", month: "Desember 2026", round: "Runde 16", home: "Brighton", away: "Ipswich Town", hScore: null, aScore: null, dbl: false },
+    { id: "m38", month: "Desember 2026", round: "Runde 16", home: "Nottingham Forest", away: "Everton", hScore: null, aScore: null, dbl: false },
+    { id: "m39", month: "Desember 2026", round: "Runde 16", home: "Arsenal", away: "Manchester United", hScore: null, aScore: null, dbl: true },
+    { id: "m40", month: "Desember 2026", round: "Runde 16", home: "Chelsea", away: "Aston Villa", hScore: null, aScore: null, dbl: false },
+
+    { id: "m41", month: "Desember 2026", round: "Runde 17", home: "Aston Villa", away: "Leeds United", hScore: null, aScore: null, dbl: false },
+    { id: "m42", month: "Desember 2026", round: "Runde 17", home: "Everton", away: "Sunderland", hScore: null, aScore: null, dbl: false },
+    { id: "m43", month: "Desember 2026", round: "Runde 17", home: "Fulham", away: "Brighton", hScore: null, aScore: null, dbl: false },
+    { id: "m44", month: "Desember 2026", round: "Runde 17", home: "Ipswich Town", away: "Brentford", hScore: null, aScore: null, dbl: false },
+    { id: "m45", month: "Desember 2026", round: "Runde 17", home: "Tottenham", away: "Bournemouth", hScore: null, aScore: null, dbl: false },
+    { id: "m46", month: "Desember 2026", round: "Runde 17", home: "Hull City", away: "Liverpool", hScore: null, aScore: null, dbl: false },
+    { id: "m47", month: "Desember 2026", round: "Runde 17", home: "Newcastle", away: "Manchester City", hScore: null, aScore: null, dbl: true },
+    { id: "m48", month: "Desember 2026", round: "Runde 17", home: "Coventry City", away: "Chelsea", hScore: null, aScore: null, dbl: false },
+    { id: "m49", month: "Desember 2026", round: "Runde 17", home: "Manchester United", away: "Nottingham Forest", hScore: null, aScore: null, dbl: false },
+    { id: "m50", month: "Desember 2026", round: "Runde 17", home: "Crystal Palace", away: "Arsenal", hScore: null, aScore: null, dbl: false },
+
+    { id: "m51", month: "Desember 2026", round: "Runde 18", home: "Hull City", away: "Leeds United", hScore: null, aScore: null, dbl: false },
+    { id: "m52", month: "Desember 2026", round: "Runde 18", home: "Tottenham", away: "Brighton", hScore: null, aScore: null, dbl: false },
+    { id: "m53", month: "Desember 2026", round: "Runde 18", home: "Everton", away: "Manchester City", hScore: null, aScore: null, dbl: false },
+    { id: "m54", month: "Desember 2026", round: "Runde 18", home: "Coventry City", away: "Brentford", hScore: null, aScore: null, dbl: false },
+    { id: "m55", month: "Desember 2026", round: "Runde 18", home: "Crystal Palace", away: "Bournemouth", hScore: null, aScore: null, dbl: false },
+    { id: "m56", month: "Desember 2026", round: "Runde 18", home: "Fulham", away: "Arsenal", hScore: null, aScore: null, dbl: false },
+    { id: "m57", month: "Desember 2026", round: "Runde 18", home: "Manchester United", away: "Sunderland", hScore: null, aScore: null, dbl: false },
+    { id: "m58", month: "Desember 2026", round: "Runde 18", home: "Newcastle", away: "Nottingham Forest", hScore: null, aScore: null, dbl: false },
+    { id: "m59", month: "Desember 2026", round: "Runde 18", home: "Aston Villa", away: "Liverpool", hScore: null, aScore: null, dbl: true },
+    { id: "m60", month: "Desember 2026", round: "Runde 18", home: "Ipswich Town", away: "Chelsea", hScore: null, aScore: null, dbl: false }
+  ];
+  // App-tilstand
+  let state = {
+    adminPin: DEFAULT_ADMIN_PIN,
+    players: [
+      { id: "p1", name: "Spiller 1", startPts: 0, pin: "" },
+      { id: "p2", name: "Spiller 2", startPts: 0, pin: "" },
+      { id: "p3", name: "Spiller 3", startPts: 0, pin: "" }
+    ],
+    matches: DECEMBER_MATCHES,
+    tips: {}
+  };
+
+  let unlockedPlayers = {};
+  let isAdminUnlocked = false;
+
+  // =========================================================================
+  // FIREBASE SYNC
+  // =========================================================================
+  function setStatus(text, ok = true) {
+    const el = document.getElementById("sync-status");
+    el.textContent = text;
+    el.className = ok ? "sync-status" : "sync-status offline";
+  }
+
+  async function loadFromFirebase() {
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/plProfeten.json`);
+      if (!res.ok) throw new Error("Nettverksfeil");
+      const data = await res.json();
+      if (data) {
+        state.adminPin = data.adminPin || DEFAULT_ADMIN_PIN;
+        state.players = data.players || state.players;
+        state.matches = normalizeMatches(data.matches || DECEMBER_MATCHES);
+        state.tips = data.tips || {};
+      } else {
+        await saveToFirebase();
+      }
+      setStatus("🟢 Live tilkoblet sky-database", true);
+    } catch (err) {
+      console.error(err);
+      setStatus("🔴 Frakoblet (sjekk Firebase URL / Rules)", false);
+    }
+    renderAll();
+  }
+
+  async function saveToFirebase() {
+    setStatus("⏳ Lagrer til skyen...", true);
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/plProfeten.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state)
+      });
+      if (!res.ok) throw new Error("Kunne ikke lagre");
+      setStatus("🟢 Lagret i skyen (" + new Date().toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" }) + ")", true);
+    } catch (err) {
+      console.error(err);
+      setStatus("🔴 Feil ved lagring! Sjekk internett/Firebase", false);
+      alert("Kunne ikke lagre til databasen. Sjekk at Firebase Realtime Database står i 'test mode' (Rules: .read: true, .write: true).");
+    }
+  }
+
+  // Lagrer kun de endrede tipsene (PATCH), slik at to spillere som lagrer
+  // samtidig – f.eks. fra hver sin mobil – ikke overskriver hverandres tips.
+  async function saveTipsToFirebase(updates) {
+    if (!Object.keys(updates).length) return;
+    setStatus("⏳ Lagrer til skyen...", true);
+    try {
+      const res = await fetch(`${FIREBASE_DB_URL}/plProfeten/tips.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates)
+      });
+      if (!res.ok) throw new Error("Kunne ikke lagre");
+      setStatus("🟢 Tips lagret (" + new Date().toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" }) + ")", true);
+    } catch (err) {
+      console.error(err);
+      setStatus("🔴 Feil ved lagring! Sjekk internett/Firebase", false);
+      alert("Kunne ikke lagre tipsene. Sjekk internettforbindelsen og prøv igjen.");
+    }
+  }
+
+  // Lagrer kun PIN-koden til én spiller, slik at resten av databasen
+  // (andres tips, fasit osv.) ikke overskrives med en gammel kopi.
+  async function savePlayerPinToFirebase(pid, pin) {
+    setStatus("⏳ Lagrer til skyen...", true);
+    try {
+      const listRes = await fetch(`${FIREBASE_DB_URL}/plProfeten/players.json`);
+      if (!listRes.ok) throw new Error("Nettverksfeil");
+      const players = await listRes.json();
+      const key = players ? Object.keys(players).find(k => players[k] && players[k].id === pid) : undefined;
+      if (key === undefined) {
+        // Spilleren finnes ikke i databasen ennå – lagre hele tilstanden.
+        await saveToFirebase();
+        return true;
+      }
+      const res = await fetch(`${FIREBASE_DB_URL}/plProfeten/players/${encodeURIComponent(key)}/pin.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pin)
+      });
+      if (!res.ok) throw new Error("Kunne ikke lagre");
+      setStatus("🟢 PIN lagret (" + new Date().toLocaleTimeString("no-NO", { hour: "2-digit", minute: "2-digit" }) + ")", true);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setStatus("🔴 Feil ved lagring! Sjekk internett/Firebase", false);
+      alert("Kunne ikke lagre PIN-koden. Sjekk internettforbindelsen og prøv igjen.");
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // POENGBEREGNING
+  // =========================================================================
+  // Firebase lagrer ikke null-verdier, så manglende resultat kommer tilbake som undefined.
+  function isEmptyScore(v) {
+    return v === null || v === undefined || v === "" || Number.isNaN(Number(v));
+  }
+  function hasResult(match) {
+    return !isEmptyScore(match.hScore) && !isEmptyScore(match.aScore);
+  }
+  function normalizeMatches(matches) {
+    const list = Array.isArray(matches) ? matches : Object.values(matches || {});
+    return list.filter(Boolean).map(m => ({
+      ...m,
+      hScore: isEmptyScore(m.hScore) ? null : Number(m.hScore),
+      aScore: isEmptyScore(m.aScore) ? null : Number(m.aScore),
+      dbl: !!m.dbl
+    }));
+  }
+
+  function calcPoints(match, tip) {
+    if (!hasResult(match)) return null;
+    if (!tip || isEmptyScore(tip.h) || isEmptyScore(tip.a)) return 0;
+
+    const mh = Number(match.hScore), ma = Number(match.aScore);
+    const th = Number(tip.h), ta = Number(tip.a);
+    const mult = match.dbl ? 2 : 1;
+
+    if (mh === th && ma === ta) return 5 * mult;
+    const mOut = Math.sign(mh - ma);
+    const tOut = Math.sign(th - ta);
+    if (mOut === tOut) return 2 * mult;
+    return 0;
+  }
+
+  // =========================================================================
+  // RENDERING AV TABELLER & VISNINGER
+  // =========================================================================
+  function renderLeaderboard() {
+    const rows = state.players.map(p => {
+      let exact = 0, outcome = 0, matchPts = 0;
+      state.matches.forEach(m => {
+        const pts = calcPoints(m, state.tips[`${p.id}_${m.id}`]);
+        if (pts !== null) {
+          matchPts += pts;
+          if (pts === 5 || pts === 10) exact++;
+          else if (pts === 2 || pts === 4) outcome++;
+        }
+      });
+      return { ...p, exact, outcome, total: (Number(p.startPts) || 0) + matchPts };
+    });
+
+    rows.sort((a, b) => b.total - a.total || b.exact - a.exact);
+    const tbody = document.getElementById("leaderboard-body");
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td><strong>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}</strong></td>
+        <td><strong>${r.name}</strong></td>
+        <td class="center">${r.startPts || 0}</td>
+        <td class="center">${r.exact}</td>
+        <td class="center">${r.outcome}</td>
+        <td class="right"><strong>${r.total} p</strong></td>
+      </tr>
+    `).join("");
+  }
+
+  function renderMonthly() {
+    const months = [...new Set(state.matches.map(m => m.month))];
+    const sel = document.getElementById("select-month");
+    const current = sel.value;
+    sel.innerHTML = months.map(m => `<option value="${m}">${m}</option>`).join("");
+    if (months.includes(current)) sel.value = current;
+
+    const chosenMonth = sel.value;
+    const monthMatches = state.matches.filter(m => m.month === chosenMonth);
+
+    const rows = state.players.map(p => {
+      let exact = 0, outcome = 0, ptsSum = 0;
+      monthMatches.forEach(m => {
+        const pts = calcPoints(m, state.tips[`${p.id}_${m.id}`]);
+        if (pts !== null) {
+          ptsSum += pts;
+          if (pts === 5 || pts === 10) exact++;
+          else if (pts === 2 || pts === 4) outcome++;
+        }
+      });
+      return { ...p, exact, outcome, ptsSum };
+    });
+
+    rows.sort((a, b) => b.ptsSum - a.ptsSum || b.exact - a.exact);
+    document.getElementById("monthly-body").innerHTML = rows.map((r, i) => `
+      <tr>
+        <td><strong>${i + 1}</strong></td>
+        <td><strong>${r.name}</strong></td>
+        <td class="center">${r.exact}</td>
+        <td class="center">${r.outcome}</td>
+        <td class="right"><strong>${r.ptsSum} p</strong></td>
+      </tr>
+    `).join("");
+  }
+
+  function renderTipsView() {
+    const pSel = document.getElementById("select-player");
+    const rSel = document.getElementById("select-round-tips");
+    const curP = pSel.value;
+    const curR = rSel.value;
+
+    pSel.innerHTML = state.players.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+    if (state.players.some(p => p.id === curP)) pSel.value = curP;
+
+    const rounds = [...new Set(state.matches.map(m => m.round))];
+    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r}</option>`).join("");
+    if (rounds.includes(curR)) rSel.value = curR;
+
+    const player = state.players.find(p => p.id === pSel.value);
+    const gate = document.getElementById("player-pin-gate");
+    const container = document.getElementById("tips-container");
+
+    if (!player) return;
+
+    if (!player.pin) {
+      container.classList.add("hidden");
+      gate.classList.remove("hidden");
+      gate.innerHTML = `
+        <p style="margin-top:0;"><strong>👋 Velkommen, ${player.name}!</strong></p>
+        <p style="font-size:0.9rem; color:var(--muted);">Velg din personlige 4-sifrede PIN-kode slik at ingen andre kan endre på tipsene dine:</p>
+        <div class="controls" style="margin-bottom:0;">
+          <input type="password" id="create-player-pin" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="4 tall" />
+          <button type="button" class="btn btn-accent" onclick="setPlayerPin('${player.id}')">Opprett PIN & Gå til tips</button>
+        </div>
+      `;
+      return;
+    }
+
+    if (!unlockedPlayers[player.id]) {
+      container.classList.add("hidden");
+      gate.classList.remove("hidden");
+      gate.innerHTML = `
+        <p style="margin-top:0;"><strong>🔒 Lås opp tipsene til ${player.name}</strong></p>
+        <p style="font-size:0.9rem; color:var(--muted);">Skriv inn din 4-sifrede PIN-kode for å se og endre dine tips:</p>
+        <div class="controls" style="margin-bottom:0;">
+          <input type="password" id="verify-player-pin" class="pin-input" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="PIN" />
+          <button type="button" class="btn btn-accent" onclick="unlockPlayer('${player.id}')">Lås opp</button>
+        </div>
+        <div id="player-pin-err" style="color:#dc2626; font-size:0.85rem; margin-top:0.5rem;"></div>
+      `;
+      return;
+    }
+
+    gate.classList.add("hidden");
+    container.classList.remove("hidden");
+
+    const pinBox = document.getElementById("change-pin-box");
+    if (pinBox.dataset.pid !== player.id) {
+      pinBox.dataset.pid = player.id;
+      pinBox.open = false;
+      ["change-pin-current", "change-pin-new", "change-pin-confirm"].forEach(id => document.getElementById(id).value = "");
+      document.getElementById("change-pin-msg").textContent = "";
+    }
+
+    const roundMatches = state.matches.filter(m => m.round === rSel.value);
+    document.getElementById("tips-list").innerHTML = roundMatches.map(m => {
+      const tip = state.tips[`${player.id}_${m.id}`] || { h: "", a: "" };
+      const pts = calcPoints(m, tip);
+      const hasFasit = hasResult(m);
+      const badge = pts !== null ? `<span class="badge-${pts}">${pts}p</span>` : "";
+
+      return `
+        <div class="match-row ${m.dbl ? "double-pts" : ""}">
+          <div class="team-home">
+            ${m.home} ${m.dbl ? '<span class="badge-2x">🔥 2x</span>' : ''}
+            ${hasFasit ? `<span class="fasit-tag">Fasit: ${m.hScore} - ${m.aScore}</span>` : ""}
+          </div>
+          <div class="score-inputs">
+            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="20" data-mid="${m.id}" data-side="h" value="${isEmptyScore(tip.h) ? "" : tip.h}" ${hasFasit ? "disabled" : ""} />
+            <span>-</span>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="20" data-mid="${m.id}" data-side="a" value="${isEmptyScore(tip.a) ? "" : tip.a}" ${hasFasit ? "disabled" : ""} />
+          </div>
+          <div class="team-away">${m.away}</div>
+          <div class="right">${badge}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.setPlayerPin = async function(pid) {
+    const val = document.getElementById("create-player-pin").value.trim();
+    if (!/^\d{4}$/.test(val)) {
+      alert("PIN-koden må bestå av nøyaktig 4 tall (f.eks. 4812).");
+      return;
+    }
+    const p = state.players.find(x => x.id === pid);
+    if (p) {
+      p.pin = val;
+      unlockedPlayers[pid] = true;
+      await savePlayerPinToFirebase(pid, val);
+      renderTipsView();
+    }
+  };
+
+  document.getElementById("btn-change-player-pin").addEventListener("click", async () => {
+    const pid = document.getElementById("select-player").value;
+    const p = state.players.find(x => x.id === pid);
+    const msg = document.getElementById("change-pin-msg");
+    const curEl = document.getElementById("change-pin-current");
+    const newEl = document.getElementById("change-pin-new");
+    const confEl = document.getElementById("change-pin-confirm");
+    const showErr = text => { msg.style.color = "#dc2626"; msg.textContent = "❌ " + text; };
+    if (!p || !unlockedPlayers[pid]) return;
+
+    const cur = curEl.value.trim();
+    const next = newEl.value.trim();
+    const conf = confEl.value.trim();
+
+    if (String(p.pin) !== cur) return showErr("Nåværende PIN er feil.");
+    if (!/^\d{4}$/.test(next)) return showErr("Ny PIN må bestå av nøyaktig 4 tall.");
+    if (next !== conf) return showErr("De to nye PIN-kodene er ikke like.");
+    if (next === cur) return showErr("Ny PIN må være forskjellig fra den gamle.");
+
+    const oldPin = p.pin;
+    p.pin = next;
+    const ok = await savePlayerPinToFirebase(pid, next);
+    if (!ok) {
+      p.pin = oldPin;
+      return showErr("Kunne ikke lagre ny PIN. Prøv igjen.");
+    }
+    curEl.value = newEl.value = confEl.value = "";
+    msg.style.color = "#166534";
+    msg.textContent = "✅ PIN-koden er endret! Bruk den nye koden neste gang du logger inn.";
+  });
+
+  window.unlockPlayer = function(pid) {
+    const val = document.getElementById("verify-player-pin").value.trim();
+    const p = state.players.find(x => x.id === pid);
+    if (p && String(p.pin) === val) {
+      unlockedPlayers[pid] = true;
+      renderTipsView();
+    } else {
+      document.getElementById("player-pin-err").textContent = "❌ Feil PIN-kode. Prøv igjen.";
+    }
+  };
+
+  function renderAdminView() {
+    document.getElementById("admin-pin-gate").classList.toggle("hidden", isAdminUnlocked);
+    document.getElementById("admin-content").classList.toggle("hidden", !isAdminUnlocked);
+    if (!isAdminUnlocked) return;
+
+    const rSel = document.getElementById("select-round-admin");
+    const curR = rSel.value;
+    const rounds = [...new Set(state.matches.map(m => m.round))];
+    rSel.innerHTML = rounds.map(r => `<option value="${r}">${r}</option>`).join("");
+    if (rounds.includes(curR)) rSel.value = curR;
+
+    const roundMatches = state.matches.filter(m => m.round === rSel.value);
+    document.getElementById("admin-list").innerHTML = roundMatches.map(m => `
+      <div class="match-row ${m.dbl ? "double-pts" : ""}">
+        <div class="team-home">${m.home}</div>
+        <div class="score-inputs">
+          <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="20" data-admin-mid="${m.id}" data-side="h" value="${isEmptyScore(m.hScore) ? "" : m.hScore}" />
+          <span>-</span>
+          <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="20" data-admin-mid="${m.id}" data-side="a" value="${isEmptyScore(m.aScore) ? "" : m.aScore}" />
+        </div>
+        <div class="team-away">${m.away}</div>
+        <div class="right" style="display:flex; gap:0.5rem; align-items:center; justify-content:flex-end;">
+          <label style="font-size:0.85rem; cursor:pointer;">
+            <input type="checkbox" data-admin-dbl="${m.id}" ${m.dbl ? "checked" : ""} /> 🔥 2x
+          </label>
+          <button type="button" class="btn-danger" onclick="deleteMatch('${m.id}')">Slett</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  window.deleteMatch = async function(mid) {
+    if (!confirm("Slette denne kampen?")) return;
+    state.matches = state.matches.filter(m => m.id !== mid);
+    await saveToFirebase();
+    renderAll();
+  };
+
+  function renderPlayersView() {
+    document.getElementById("players-pin-gate").classList.toggle("hidden", isAdminUnlocked);
+    document.getElementById("players-content").classList.toggle("hidden", !isAdminUnlocked);
+    if (!isAdminUnlocked) return;
+
+    document.getElementById("players-list").innerHTML = state.players.map(p => `
+      <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; padding:0.6rem 0; border-bottom:1px solid var(--border);">
+        <strong style="min-width:130px;">${p.name}</strong>
+        <label style="font-size:0.85rem;">Startpoeng:
+          <input type="number" value="${p.startPts || 0}" onchange="updatePlayerField('${p.id}', 'startPts', Number(this.value))" style="width:65px;" />
+        </label>
+        <label style="font-size:0.85rem;">PIN:
+          <input type="text" maxlength="4" value="${p.pin || ""}" placeholder="Ingen" onchange="updatePlayerField('${p.id}', 'pin', this.value.trim())" style="width:70px; text-align:center;" />
+        </label>
+        <button type="button" class="btn-danger" onclick="deletePlayer('${p.id}')">Fjern</button>
+      </div>
+    `).join("");
+  }
+
+  window.updatePlayerField = async function(pid, field, val) {
+    const p = state.players.find(x => x.id === pid);
+    if (p) {
+      p[field] = val;
+      await saveToFirebase();
+      renderLeaderboard();
+    }
+  };
+
+  window.deletePlayer = async function(pid) {
+    if (!confirm("Fjerne denne deltakeren?")) return;
+    state.players = state.players.filter(p => p.id !== pid);
+    await saveToFirebase();
+    renderAll();
+  };
+
+  function renderAll() {
+    renderLeaderboard();
+    renderMonthly();
+    renderTipsView();
+    renderAdminView();
+    renderPlayersView();
+  }
+
+  const tabs = ["leaderboard", "monthly", "tips", "admin", "players"];
+  tabs.forEach(t => {
+    document.getElementById(`tab-${t}`).addEventListener("click", () => {
+      tabs.forEach(x => {
+        document.getElementById(`tab-${x}`).classList.toggle("active", x === t);
+        document.getElementById(`view-${x}`).classList.toggle("hidden", x !== t);
+      });
+      renderAll();
+    });
+  });
+
+  document.getElementById("select-month").addEventListener("change", renderMonthly);
+  document.getElementById("select-player").addEventListener("change", renderTipsView);
+  document.getElementById("select-round-tips").addEventListener("change", renderTipsView);
+  document.getElementById("select-round-admin").addEventListener("change", renderAdminView);
+
+  document.getElementById("btn-save-tips").addEventListener("click", async () => {
+    const pid = document.getElementById("select-player").value;
+    const inputs = document.querySelectorAll("#tips-list input[data-mid]:not([disabled])");
+    const updates = {};
+    inputs.forEach(inp => {
+      const mid = inp.dataset.mid;
+      const side = inp.dataset.side;
+      const key = `${pid}_${mid}`;
+      if (!state.tips[key]) state.tips[key] = { h: "", a: "" };
+      const raw = inp.value.trim();
+      state.tips[key][side] = raw === "" || Number.isNaN(Number(raw)) ? "" : Number(raw);
+      updates[key] = state.tips[key];
+    });
+    await saveTipsToFirebase(updates);
+    renderAll();
+  });
+
+  document.getElementById("btn-admin-unlock").addEventListener("click", () => {
+    const val = document.getElementById("admin-pin-input").value.trim();
+    if (val === state.adminPin) {
+      isAdminUnlocked = true;
+      document.getElementById("admin-pin-msg").innerHTML = "";
+      renderAll();
+    } else {
+      document.getElementById("admin-pin-msg").innerHTML = `<div class="alert-err">❌ Feil Admin-PIN (standard er 1234).</div>`;
+    }
+  });
+
+  document.getElementById("btn-save-admin").addEventListener("click", async () => {
+    document.querySelectorAll("#admin-list input[data-admin-mid]").forEach(inp => {
+      const m = state.matches.find(x => x.id === inp.dataset.adminMid);
+      if (m) {
+        const val = inp.value === "" ? null : Number(inp.value);
+        if (inp.dataset.side === "h") m.hScore = val;
+        else m.aScore = val;
+      }
+    });
+    document.querySelectorAll("#admin-list input[data-admin-dbl]").forEach(chk => {
+      const m = state.matches.find(x => x.id === chk.dataset.adminDbl);
+      if (m) m.dbl = chk.checked;
+    });
+    await saveToFirebase();
+    renderAll();
+  });
+
+  document.getElementById("btn-add-match").addEventListener("click", async () => {
+    const month = document.getElementById("new-month").value.trim();
+    const round = document.getElementById("new-round").value.trim();
+    const home = document.getElementById("new-home").value.trim();
+    const away = document.getElementById("new-away").value.trim();
+    const dbl = document.getElementById("new-double").checked;
+
+    if (!month || !round || !home || !away) {
+      alert("Fyll ut måned, runde, hjemmelag og bortelag.");
+      return;
+    }
+    state.matches.push({
+      id: "m" + Date.now(),
+      month, round, home, away,
+      hScore: null, aScore: null, dbl
+    });
+    document.getElementById("new-home").value = "";
+    document.getElementById("new-away").value = "";
+    document.getElementById("new-double").checked = false;
+    await saveToFirebase();
+    renderAll();
+  });
+
+  document.getElementById("btn-add-player").addEventListener("click", async () => {
+    const name = document.getElementById("new-player-name").value.trim();
+    const pin = document.getElementById("new-player-pin").value.trim();
+    if (!name) return;
+    if (pin && !/^\d{4}$/.test(pin)) {
+      alert("PIN må være nøyaktig 4 siffer (eller la feltet stå tomt så deltakeren velger selv).");
+      return;
+    }
+    state.players.push({ id: "p" + Date.now(), name, startPts: 0, pin });
+    document.getElementById("new-player-name").value = "";
+    document.getElementById("new-player-pin").value = "";
+    await saveToFirebase();
+    renderAll();
+  });
+
+  document.getElementById("btn-change-admin-pin").addEventListener("click", async () => {
+    const newPin = document.getElementById("change-admin-pin").value.trim();
+    if (newPin.length < 4) {
+      alert("Admin-PIN må være minst 4 tegn.");
+      return;
+    }
+    state.adminPin = newPin;
+    document.getElementById("change-admin-pin").value = "";
+    await saveToFirebase();
+    alert("Admin-PIN er oppdatert!");
+  });
+
+  document.getElementById("btn-export").addEventListener("click", () => {
+    document.getElementById("sync-box").value = JSON.stringify(state);
+  });
+
+  document.getElementById("btn-import").addEventListener("click", async () => {
+    try {
+      const parsed = JSON.parse(document.getElementById("sync-box").value);
+      if (parsed.players && parsed.matches) {
+        state = { ...parsed, matches: normalizeMatches(parsed.matches), tips: parsed.tips || {} };
+        await saveToFirebase();
+        renderAll();
+        alert("Data importert og lagret i skyen!");
+      }
+    } catch (e) {
+      alert("Ugyldig JSON-kode.");
+    }
+  });
+
+  loadFromFirebase();
+</script>
+</body>
+</html>
+
