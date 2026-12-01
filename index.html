@@ -190,7 +190,8 @@
 </main>
 
 <script>
-  const FIREBASE_DB_URL = "https://firebaseio.com";
+const FIREBASE_DB_URL = "https://" + "pl-profeten-fantasy-default-rtdb" + ".firebaseio.com";
+
   const FOOTBALL_API_TOKEN = "05ec412043c44ecd82a06c1886ac1ec8";
   const START_FROM_MATCHDAY = 13;
   const DEFAULT_ADMIN_PIN = "1234";
@@ -270,8 +271,9 @@
     }
     if (msgEl) msgEl.textContent = "⏳ Henter alle PL-kamper og resultater...";
 
-    const apiUrl = "https://football-data.org";
-    const proxyUrl = "https://corsproxy.io?" + encodeURIComponent(apiUrl);
+const apiUrl = "https://" + "api.football-data.org/v4/competitions/PL/matches";
+const proxyUrl = "https://" + "corsproxy.io/?" + encodeURIComponent(apiUrl);
+
 
     try {
       const res = await fetch(proxyUrl, {
