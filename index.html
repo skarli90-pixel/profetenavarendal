@@ -791,16 +791,19 @@ const proxyUrl = "https://" + "pl-proxy.skarli90.workers.dev";
     renderPlayersView();
   }
 
-  const tabs = ["leaderboard", "monthly", "overview", "tips", "admin", "players"];
-
+    function renderAll() {
     renderLeaderboard();
     renderMonthly();
+    renderOverview();
     renderTipsView();
     renderAdminView();
     renderPlayersView();
   }
 
-  const tabs = ["leaderboard", "monthly", "tips", "admin", "players"];
+
+
+
+  const tabs = ["leaderboard", "monthly", "overview", "tips", "admin", "players"];
   tabs.forEach(t => {
     document.getElementById(`tab-${t}`).addEventListener("click", () => {
       tabs.forEach(x => {
